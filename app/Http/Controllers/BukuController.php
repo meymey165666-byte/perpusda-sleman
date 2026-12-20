@@ -5,22 +5,71 @@ namespace App\Http\Controllers;
 use App\Models\Buku;
 use App\Models\Genre;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class BukuController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $rules = [
+            'q'         => ['nullable', 'string', 'max:100'],
+            'genre_id'  => ['nullable', 'integer', 'exists:genres,id'],
+            'harga_min' => ['nullable', 'integer', 'min:0'],
+            'harga_max' => ['nullable', 'integer', 'min:0'],
+        ];
+
+    
+        if ($request->filled('harga_min')) {
+            $rules['harga_max'][] = 'gte:harga_min';
+        }
+
+        $filters = $request->validate($rules, [
+            'q.max'             => 'Kata kunci maksimal 100 karakter.',
+            'genre_id.exists'   => 'Genre yang dipilih tidak ditemukan.',
+            'genre_id.integer'  => 'Genre yang dipilih tidak valid.',
+            'harga_min.integer' => 'Harga minimum harus berupa bilangan bulat.',
+            'harga_min.min'     => 'Harga minimum tidak boleh negatif.',
+            'harga_max.integer' => 'Harga maksimum harus berupa bilangan bulat.',
+            'harga_max.min'     => 'Harga maksimum tidak boleh negatif.',
+            'harga_max.gte'     => 'Harga maksimum tidak boleh lebih kecil dari harga minimum.',
+        ]);
+
+        $search   = trim($filters['q'] ?? '');
+        $genreId  = $filters['genre_id'] ?? null;
+        $hargaMin = $filters['harga_min'] ?? null;
+        $hargaMax = $filters['harga_max'] ?? null;
+
+        $bukuQuery = Buku::query()
+            ->with('genre')
+            ->when($search !== '', function (Builder $query) use ($search): void {
+                $query->where(function (Builder $query) use ($search): void {
+                    $query->where('judul', 'like', '%'.$search.'%')
+                        ->orWhere('deskripsi', 'like', '%'.$search.'%');
+                });
+            })
+            ->when($genreId !== null, fn (Builder $query) => $query->where('genre_id', $genreId))
+            ->when($hargaMin !== null, fn (Builder $query) => $query->where('harga', '>=', $hargaMin))
+            ->when($hargaMax !== null, fn (Builder $query) => $query->where('harga', '<=', $hargaMax));
+
         return view('buku.index', [
-            'bukuList' => Buku::with('genre')->latest()->get(),
+            'bukuList'  => $bukuQuery->latest()->latest('id')->paginate(9)->withQueryString(),
+            'genreList' => Genre::query()->orderBy('name')->get(),
+            'filters'   => [
+                'q'         => $search,
+                'genre_id'  => $genreId,
+                'harga_min' => $hargaMin,
+                'harga_max' => $hargaMax,
+            ],
+            'hasFilters' => $search !== '' || $genreId !== null || $hargaMin !== null || $hargaMax !== null,
         ]);
     }
 
-    public function buku(): View
+    public function buku(Request $request): View
     {
-        return $this->index();
+        return $this->index($request);
     }
 
     public function create(): View

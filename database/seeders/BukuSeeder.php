@@ -8,19 +8,13 @@ use Illuminate\Database\Seeder;
 
 class BukuSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
-        $sejarah = Genre::create([
-            'name' => 'Sejarah',
-        ]);
+        // Mengambil genre dari GenreSeeder
+        $sejarah = Genre::where('name', 'Sejarah')->firstOrFail();
+        $abcde = Genre::where('name', 'Abcde')->firstOrFail();
 
-        $abcde = Genre::create([
-            'name' => 'Abcde',
-        ]);
-        /** @var array<int, array{judul: string, harga: int, deskripsi: string}> $books */
+        // Data buku kelompok Sejarah
         $sejarahbukus = [
             ['judul' => 'Seperti Dendam, Rindu Harus Dibayar Tuntas', 'harga' => 109000, 'deskripsi' => 'Ajo Kawir, seorang petarung yang mengalami impotensi, menempuh hidup yang dipenuhi kekerasan, cinta, dan pencarian jati diri.'],
             ['judul' => 'Saman', 'harga' => 85000, 'deskripsi' => 'Kisah Saman dan empat perempuan terhubung dengan konflik sosial, politik, serta perubahan di Indonesia menjelang Reformasi.'],
@@ -57,6 +51,7 @@ class BukuSeeder extends Seeder
             ['judul' => 'The Book Thief', 'harga' => 149000, 'deskripsi' => 'Liesel mencuri dan membaca buku di Jerman Nazi, sementara keluarga asuhnya menyembunyikan seorang pria Yahudi.'],
         ];
 
+        // Data buku kelompok Abcde
         $abcdebukus = [
             ['judul' => 'Laskar Pelangi', 'harga' => 85000, 'deskripsi' => 'Ikal dan teman-temannya berjuang mempertahankan sekolah sederhana di Belitung bersama guru mereka, Bu Muslimah.'],
             ['judul' => 'Bumi Manusia', 'harga' => 95000, 'deskripsi' => 'Minke, pemuda pribumi terpelajar pada masa kolonial, menghadapi ketidakadilan sosial dan hubungan rumit dengan Annelies.'],
@@ -77,27 +72,40 @@ class BukuSeeder extends Seeder
             ['judul' => 'Lelaki Harimau', 'harga' => 89000, 'deskripsi' => 'Margio mengaku membunuh Anwar Sadat, sementara kisah itu membuka konflik dan rahasia dalam keluarganya di sebuah desa.'],
         ];
 
+        // Menyimpan atau memperbarui buku kelompok Sejarah
         foreach ($sejarahbukus as $buku) {
-            Buku::updateOrCreate(
-                ['judul' => $buku['judul']],
-                [
-                    'harga' => $buku['harga'],
-                    'deskripsi' => $buku['deskripsi'],
-                    'genre_id' => $sejarah->id,
-                ]
-            );
+            $dataBuku = [
+                'judul' => $buku['judul'],
+                'harga' => $buku['harga'],
+                'deskripsi' => $buku['deskripsi'],
+                'genre_id' => $sejarah->id,
+            ];
+
+            $bukuLama = Buku::where('judul', $buku['judul'])->first();
+
+            if ($bukuLama) {
+                $bukuLama->update($dataBuku);
+            } else {
+                Buku::factory()->create($dataBuku);
+            }
         }
 
-
+        // Menyimpan atau memperbarui buku kelompok Abcde
         foreach ($abcdebukus as $buku) {
-            Buku::updateOrCreate(
-                ['judul' => $buku['judul']],
-                [
-                    'harga' => $buku['harga'],
-                    'deskripsi' => $buku['deskripsi'],
-                    'genre_id' => $sejarah->id,
-                ]
-            );
+            $dataBuku = [
+                'judul' => $buku['judul'],
+                'harga' => $buku['harga'],
+                'deskripsi' => $buku['deskripsi'],
+                'genre_id' => $abcde->id,
+            ];
+
+            $bukuLama = Buku::where('judul', $buku['judul'])->first();
+
+            if ($bukuLama) {
+                $bukuLama->update($dataBuku);
+            } else {
+                Buku::factory()->create($dataBuku);
+            }
         }
     }
 }

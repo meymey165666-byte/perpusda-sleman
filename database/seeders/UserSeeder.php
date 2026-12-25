@@ -7,21 +7,22 @@ use Illuminate\Database\Seeder;
 
 class UserSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
-        User::create([
-            'name' => 'Meylina',
-            'email' => 'meylin@gmail.com',
-            'password' => 'password',
-        ]);
+        User::firstOrCreate(
+            ['email' => 'meylin@gmail.com'],
+            [
+                'name' => 'Meylina',
+                'password' => 'password',
+            ]
+        );
 
-        User::create([
-            'name' => 'Amalia',
-            'email' => 'lia@gmail.com',
-            'password' => 'password',
-        ]);
+        User::firstOrCreate(
+            ['email' => 'lia@gmail.com'],
+            [
+                'name' => 'Amalia',
+                'password' => 'password',
+            ]
+        );
     }
 }
